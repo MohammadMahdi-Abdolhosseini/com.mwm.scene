@@ -18,7 +18,13 @@ namespace Mwm.Scene
         public bool IsLoading { get; private set; }
 
         /// <summary>Loads and activates a scene. Call from Unity's main thread.</summary>
-        public async Task LoadAsync(string destinationScene, Action<float> onProgress = null)
+        public Task LoadAsync(string destinationScene, Action<float> onProgress = null)
+        {
+            return LoadAsync(destinationScene, onProgress, 0f);
+        }
+
+        internal async Task LoadAsync(string destinationScene, Action<float> onProgress,
+            float minimumPreloadSeconds)
         {
             if (IsLoading)
                 throw new InvalidOperationException("This transition already has a scene load in progress.");
@@ -38,10 +44,17 @@ namespace Mwm.Scene
                     await loadingScreen.ShowAsync();
 
                 ReportProgress(0f, onProgress);
+                double activateAt = Time.realtimeSinceStartupAsDouble + minimumPreloadSeconds;
                 operation = SceneManager.LoadSceneAsync(destinationScene, LoadSceneMode.Single);
+                if (minimumPreloadSeconds > 0f)
+                    operation.allowSceneActivation = false;
+
                 float previousProgress = 0f;
                 while (!operation.isDone)
                 {
+                    if (!operation.allowSceneActivation && Time.realtimeSinceStartupAsDouble >= activateAt)
+                        operation.allowSceneActivation = true;
+
                     float progress = Mathf.Clamp01(operation.progress / ReadyToActivate);
                     if (progress > previousProgress)
                     {
@@ -59,8 +72,12 @@ namespace Mwm.Scene
                 try
                 {
                     // A callback may fail after the Unity load has already started.
-                    while (operation != null && !operation.isDone)
-                        await Awaitable.NextFrameAsync();
+                    if (operation != null && !operation.isDone)
+                    {
+                        operation.allowSceneActivation = true;
+                        while (!operation.isDone)
+                            await Awaitable.NextFrameAsync();
+                    }
 
                     if (loadingScreen != null)
                         await loadingScreen.HideAsync();

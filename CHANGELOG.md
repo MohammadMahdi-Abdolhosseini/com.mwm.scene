@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.3] - 2026-11-28
+
+- Added minimum splash preload time and optional shared transition injection for AutoSceneLoader.
+- Documented typed scene lookup, reload, and one-time routing for game adoption.
+
 ## [0.1.2] - 2026-11-28
 
 - Added a scene asset picker and active build profile validation for AutoSceneLoader.

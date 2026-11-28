@@ -2,14 +2,16 @@
 
 Install from disk in Unity Package Manager by selecting this package's package.json. The package declares Unity 6000.0 as its minimum version. Add the destination scene to the active build profile's scene list.
 
-- **Startup splash**. Attach AutoSceneLoader to an active object in the game's startup splash scene. Set Destination Scene to the game's first screen and Seconds Before Loading to the minimum splash display time. The game chooses which scene starts the app.
+- **Startup splash**. Attach AutoSceneLoader to an active object in the game's startup splash scene. For Porrang's preload behavior, set Destination Scene to MainMenu, Seconds Before Loading to zero, and Minimum Preload Seconds to 5.5. For Deckfleet's splash, set Seconds Before Loading to two and Minimum Preload Seconds to zero. The game chooses which scene starts the app.
 - **Before gameplay**. Attach AutoSceneLoader to an active object in the game's loading scene. Set Destination Scene to the gameplay scene. Leave Seconds Before Loading at zero to load immediately, or set it to four seconds to retain Deckfleet's current delay. The game opens the loading scene when play begins.
 
 Drag a scene asset into Destination Scene. The picker saves its full path and warns if the scene is disabled or missing from the active build profile. Existing saved names and paths are kept until you pick a replacement. If a scene asset moves or is renamed, select it again to refresh the stored path.
 
-The optional On Progress event starts at zero, then reports Unity's loading progress on a 0–1 scale while the loading object is alive. A Single-mode load replaces the scene, so the source UI may disappear before it observes 1. The delay uses real time and elapses before loading begins. Unity activates the destination automatically.
+The optional On Progress event starts at zero, then reports Unity's loading progress on a 0–1 scale while the loading object is alive. A Single-mode load replaces the scene, so the source UI may disappear before it observes 1. Both timers use real time. Seconds Before Loading elapses before the load starts. Minimum Preload Seconds starts when Unity begins loading and holds activation until the timer expires. Progress can reach 1 while activation is held. Unity may pause other queued async scene operations during that hold, so use it for startup splashes.
 
-Keep a single active loader in the splash or loading scene. To adopt the package, replace the existing component on that scene's object, select the destination asset, and copy the delay in seconds. Keep startup analytics, routing, and UI in game scripts. Porrang currently preloads during its splash delay. Switching to this component starts loading when the delay ends.
+Keep a single active loader in the splash or loading scene. To adopt the package, replace the existing component on that scene's object and select the destination asset. Keep startup analytics, routing, and UI in game scripts.
+
+To use the same loading screen for automatic and manual transitions, call `autoSceneLoader.Initialize(sharedTransition)` from the game's scene setup `Awake`. The shared transition and its screen must survive scene changes. If the previous leg is still hiding its screen, the automatic loader waits for it to finish before opening the screen for the next leg. For Deckfleet, keep the four-second delay in Loading and use this wiring if its onward load should run the same fade hooks.
 
 ## Game-initiated transitions
 
@@ -17,8 +19,10 @@ Create one SceneTransition per game flow and share it across the callers that ca
 
 ```csharp
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Mwm.Scene;
+using UnityEngine.SceneManagement;
 
 public enum SceneName
 {
@@ -28,7 +32,15 @@ public enum SceneName
 
 public sealed class GameNavigation
 {
+    private const string SceneExtension = ".unity";
+    private static readonly Dictionary<SceneName, string> ScenePaths = new()
+    {
+        [SceneName.MainMenu] = "Assets/Scenes/MainMenu",
+        [SceneName.Game] = "Assets/Scenes/Game"
+    };
+
     private readonly SceneTransition transition;
+    private readonly Dictionary<SceneName, SceneName> nextRoutes = new();
 
     public GameNavigation(ISceneLoadingScreen loadingScreen)
     {
@@ -37,17 +49,40 @@ public sealed class GameNavigation
 
     public Task OpenAsync(SceneName scene)
     {
-        string destinationScene = scene switch
+        if (transition.IsLoading)
+            throw new InvalidOperationException("A game transition is already in progress.");
+
+        SceneName destination = nextRoutes.Remove(scene, out SceneName redirected) ? redirected : scene;
+        return transition.LoadAsync(ScenePaths[destination]);
+    }
+
+    public void RedirectOnce(SceneName requested, SceneName destination)
+    {
+        nextRoutes[requested] = destination;
+    }
+
+    public Task ReloadActiveAsync()
+    {
+        return transition.LoadAsync(SceneManager.GetActiveScene().path);
+    }
+
+    public bool TryGetSceneName(Scene scene, out SceneName sceneName)
+    {
+        foreach (var entry in ScenePaths)
         {
-            SceneName.MainMenu => "Assets/Scenes/MainMenu",
-            SceneName.Game => "Assets/Scenes/Game",
-            _ => throw new ArgumentOutOfRangeException(nameof(scene), scene, "Unknown game scene.")
-        };
-        return transition.LoadAsync(destinationScene);
+            if (string.Equals(scene.path, entry.Value + SceneExtension, StringComparison.OrdinalIgnoreCase))
+            {
+                sceneName = entry.Key;
+                return true;
+            }
+        }
+
+        sceneName = default;
+        return false;
     }
 }
 ```
 
 Pass a game-owned ISceneLoadingScreen to show an overlay or play a fade. ShowAsync finishes before loading starts. ReportProgress receives values from zero to one. HideAsync runs after activation or when a transition fails after opening the screen. Keep the screen alive across Single-mode scene changes if it needs to fade out over the destination. A caller can also pass a progress callback to LoadAsync without an overlay. LoadAsync validates the mapped path before opening the screen.
 
-To adopt the service behind existing buttons, keep the game's current navigation facade and resolve its enum, override, and analytics in that facade. Forward the resolved destination to LoadAsync. When a game routes through a dedicated loading scene, that scene's AutoSceneLoader handles its onward transition. Use the same service without an overlay for the first leg if the loading scene provides the presentation.
+To adopt the service behind existing buttons, keep the game's current navigation facade and resolve its enum, override, and analytics in that facade. Preserve any typed destination property used by gameplay, such as Porrang's `UIButtonSceneLoader.TargetScene`. Use `TryGetSceneName` for music and UI scene-change handlers, with a game-chosen fallback for scenes outside the map. The reload example targets the active scene directly. If the game's reload should respect one-time overrides, look up its ID and call `OpenAsync` instead.

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.2] - 2026-11-28
+
+- Added a scene asset picker and active build profile validation for AutoSceneLoader.
+- Documented enum-based navigation with game-owned scene paths.
+
 ## [0.1.1] - 2026-11-28
 
 - Added awaitable game-initiated scene transitions with progress and loading-screen lifecycle hooks.

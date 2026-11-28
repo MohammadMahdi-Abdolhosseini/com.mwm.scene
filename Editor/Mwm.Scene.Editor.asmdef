@@ -1,0 +1,6 @@
+{
+  "name": "Mwm.Scene.Editor",
+  "rootNamespace": "Mwm.Scene.Editor",
+  "references": ["Mwm.Scene"],
+  "includePlatforms": ["Editor"]
+}

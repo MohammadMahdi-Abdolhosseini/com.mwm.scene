@@ -1,7 +1,7 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.SceneManagement;
 
 namespace Mwm.Scene
 {
@@ -14,25 +14,28 @@ namespace Mwm.Scene
 
         private IEnumerator Start()
         {
-            if (string.IsNullOrWhiteSpace(destinationScene) ||
-                !Application.CanStreamedLevelBeLoaded(destinationScene))
+            if (secondsBeforeLoading > 0f)
             {
-                Debug.LogError($"Cannot load scene '{destinationScene}'. Check the destination and build scene list.", this);
-                yield break;
+                onProgress.Invoke(0f);
+                yield return new WaitForSecondsRealtime(secondsBeforeLoading);
             }
 
-            onProgress.Invoke(0f);
+            LoadDestination();
+        }
 
-            if (secondsBeforeLoading > 0f)
-                yield return new WaitForSecondsRealtime(secondsBeforeLoading);
-
-            AsyncOperation operation = SceneManager.LoadSceneAsync(destinationScene, LoadSceneMode.Single);
-
-            const float readyToActivate = 0.9f;
-            while (!operation.isDone)
+        private async void LoadDestination()
+        {
+            try
             {
-                onProgress.Invoke(Mathf.Clamp01(operation.progress / readyToActivate));
-                yield return null;
+                await new SceneTransition().LoadAsync(destinationScene, progress =>
+                {
+                    if (this && (progress > 0f || secondsBeforeLoading <= 0f))
+                        onProgress.Invoke(progress);
+                });
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, this);
             }
         }
     }

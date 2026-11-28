@@ -1,6 +1,6 @@
 {
   "name": "com.mwm.scene",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "displayName": "MWM Scene",
   "description": "Automatically load a destination scene from a startup splash or a loading scene.",
   "unity": "6000.0",

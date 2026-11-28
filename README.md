@@ -86,3 +86,11 @@ public sealed class GameNavigation
 Pass a game-owned ISceneLoadingScreen to show an overlay or play a fade. ShowAsync finishes before loading starts. ReportProgress receives values from zero to one. HideAsync runs after activation or when a transition fails after opening the screen. Keep the screen alive across Single-mode scene changes if it needs to fade out over the destination. A caller can also pass a progress callback to LoadAsync without an overlay. LoadAsync validates the mapped path before opening the screen.
 
 To adopt the service behind existing buttons, keep the game's current navigation facade and resolve its enum, override, and analytics in that facade. Preserve any typed destination property used by gameplay, such as Porrang's `UIButtonSceneLoader.TargetScene`. Use `TryGetSceneName` for music and UI scene-change handlers, with a game-chosen fallback for scenes outside the map. The reload example targets the active scene directly. If the game's reload should respect one-time overrides, look up its ID and call `OpenAsync` instead.
+
+## Black loading screen
+
+Add `Mwm.Scene.UI.BlackLoadingScreen` to a dedicated root GameObject in the game's startup setup. The component creates a full-screen black uGUI Image and keeps its Canvas alive across scene changes. Create one `SceneTransition` with that component as its loading screen and share the instance with manual callers and any automatic loaders that should use the overlay.
+
+The screen starts transparent, fades to black before loading, and fades out after activation. Both fades use unscaled time and default to 0.35 seconds. Set Fade Duration to zero for an instant cut. The overlay intercepts uGUI raycasts from the start of fade-in through the end of fade-out. Its Canvas sorting order defaults to 9999 and can be adjusted in the Inspector.
+
+For a custom loading screen with artwork or tips, pass the game's own `ISceneLoadingScreen` implementation to the same transition service.

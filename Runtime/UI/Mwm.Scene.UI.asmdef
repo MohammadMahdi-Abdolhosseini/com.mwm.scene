@@ -1,0 +1,5 @@
+{
+  "name": "Mwm.Scene.UI",
+  "rootNamespace": "Mwm.Scene.UI",
+  "references": ["Mwm.Scene", "UnityEngine.UI"]
+}

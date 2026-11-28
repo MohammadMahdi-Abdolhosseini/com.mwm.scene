@@ -1,8 +1,11 @@
 {
   "name": "com.mwm.scene",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "displayName": "MWM Scene",
-  "description": "Automatically load a destination scene from a startup splash or a loading scene.",
+  "description": "Async scene transitions, automatic scene loading, and a black loading overlay.",
   "unity": "6000.0",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "com.unity.ugui": "2.0.0"
+  }
 }

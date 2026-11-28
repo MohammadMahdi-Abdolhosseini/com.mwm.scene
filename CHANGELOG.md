@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.4] - 2026-11-28
+
+- Added a persistent full-screen black uGUI loading overlay with unscaled fades and UI raycast blocking.
+
 ## [0.1.3] - 2026-11-28
 
 - Added minimum splash preload time and optional shared transition injection for AutoSceneLoader.

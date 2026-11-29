@@ -1,6 +1,6 @@
 {
   "name": "com.mwm.scene",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "displayName": "MWM Scene",
   "description": "Async scene transitions, automatic scene loading, and a black loading overlay.",
   "unity": "6000.0",

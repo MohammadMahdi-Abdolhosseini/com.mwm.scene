@@ -2,8 +2,8 @@
 
 Install from disk in Unity Package Manager by selecting this package's package.json. The package declares Unity 6000.0 as its minimum version. Add the destination scene to the active build profile's scene list.
 
-- **Startup splash**. Attach AutoSceneLoader to an active object in the game's startup splash scene. For Porrang's preload behavior, set Destination Scene to MainMenu, Seconds Before Loading to zero, and Minimum Preload Seconds to 5.5. For Deckfleet's splash, set Seconds Before Loading to two and Minimum Preload Seconds to zero. The game chooses which scene starts the app.
-- **Before gameplay**. Attach AutoSceneLoader to an active object in the game's loading scene. Set Destination Scene to the gameplay scene. Leave Seconds Before Loading at zero to load immediately, or set it to four seconds to retain Deckfleet's current delay. The game opens the loading scene when play begins.
+- **Startup splash**. Attach AutoSceneLoader to an active object in the game's startup splash scene. Set Destination Scene to the first playable or menu scene. Use Seconds Before Loading for a deliberate delay and Minimum Preload Seconds when the splash must remain visible while assets load. The game chooses which scene starts the app.
+- **Before gameplay**. Attach AutoSceneLoader to an active object in the game's loading scene. Set Destination Scene to the gameplay scene. Leave Seconds Before Loading at zero to load immediately, or choose a delay that suits the game's presentation. The game opens the loading scene when play begins.
 
 Drag a scene asset into Destination Scene. The picker saves its full path and warns if the scene is disabled or missing from the active build profile. Existing saved names and paths are kept until you pick a replacement. If a scene asset moves or is renamed, select it again to refresh the stored path.
 
@@ -11,7 +11,7 @@ The optional On Progress event starts at zero, then reports Unity's loading prog
 
 Keep a single active loader in the splash or loading scene. To adopt the package, replace the existing component on that scene's object and select the destination asset. Keep startup analytics, routing, and UI in game scripts.
 
-To use the same loading screen for automatic and manual transitions, call `autoSceneLoader.Initialize(sharedTransition)` from the game's scene setup `Awake`. The shared transition and its screen must survive scene changes. If the previous leg is still hiding its screen, the automatic loader waits for it to finish before opening the screen for the next leg. For Deckfleet, keep the four-second delay in Loading and use this wiring if its onward load should run the same fade hooks.
+To use the same loading screen for automatic and manual transitions, call `autoSceneLoader.Initialize(sharedTransition)` from the game's scene setup `Awake`. The shared transition and its screen must survive scene changes. If the previous leg is still hiding its screen, the automatic loader waits for it to finish before opening the screen for the next leg. Set any intentional delay on the loader and use this wiring when the onward load should run the same fade hooks.
 
 ## Game-initiated transitions
 
@@ -85,7 +85,7 @@ public sealed class GameNavigation
 
 Pass a game-owned ISceneLoadingScreen to show an overlay or play a fade. ShowAsync finishes before loading starts. ReportProgress receives values from zero to one. HideAsync runs after activation or when a transition fails after opening the screen. Keep the screen alive across Single-mode scene changes if it needs to fade out over the destination. A caller can also pass a progress callback to LoadAsync without an overlay. LoadAsync validates the mapped path before opening the screen.
 
-To adopt the service behind existing buttons, keep the game's current navigation facade and resolve its enum, override, and analytics in that facade. Preserve any typed destination property used by gameplay, such as Porrang's `UIButtonSceneLoader.TargetScene`. Use `TryGetSceneName` for music and UI scene-change handlers, with a game-chosen fallback for scenes outside the map. The reload example targets the active scene directly. If the game's reload should respect one-time overrides, look up its ID and call `OpenAsync` instead.
+To adopt the service behind existing buttons, keep the game's current navigation facade and resolve its enum, override, and analytics in that facade. Preserve any typed destination property used by gameplay. Use `TryGetSceneName` for music and UI scene-change handlers, with a game-chosen fallback for scenes outside the map. The reload example targets the active scene directly. If the game's reload should respect one-time overrides, look up its ID and call `OpenAsync` instead.
 
 ## Black loading screen
 

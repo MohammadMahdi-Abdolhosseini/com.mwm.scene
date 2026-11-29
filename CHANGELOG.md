@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.5]
+
+- Generalized scene setup examples for reuse across Unity projects.
+
 ## [0.1.4] - 2026-11-28
 
 - Added a persistent full-screen black uGUI loading overlay with unscaled fades and UI raycast blocking.

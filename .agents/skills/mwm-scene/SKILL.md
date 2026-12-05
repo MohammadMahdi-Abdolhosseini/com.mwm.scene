@@ -1,24 +1,25 @@
 ---
 name: mwm-scene
-description: Use when using com.mwm.scene for Unity startup splashes, loading overlays, or Single-mode scene transitions.
+description: Use when wiring Unity startup splashes, shared loading overlays, or Single-mode scene transitions.
 ---
 
-# MWM scene
+# MWM Scene
 
-## Implementations
+## How to use
 
-Include the scene in the active build profile. Use `AutoSceneLoader` for startup or a loading scene. For game-driven navigation, map game scene IDs to paths and share one `SceneTransition`. Inject a persistent `ISceneLoadingScreen` when the overlay must survive activation.
+Enable destination scenes in the active build profile. For an automatic splash or loading leg, add one `AutoSceneLoader` and assign the destination asset. Set **Seconds Before Loading** for an intentional start delay and **Minimum Preload Seconds** for the activation hold. Both timers use unscaled time.
+
+## Implementation
+
+- Create one `SceneTransition` per navigation flow and reuse it across buttons and gameplay. Resolve the game's typed route to a full scene path and await `LoadAsync` on the main thread. Use the existing navigation facade for route overrides and analytics.
+- For the same overlay on automatic and manual legs, call `AutoSceneLoader.Initialize` with the shared transition from scene setup `Awake`. Keep the overlay alive across Single-mode transitions. Use `BlackLoadingScreen` for a fade or implement `ISceneLoadingScreen` for a custom view.
 
 ## Best practices
 
-Keep redirects, reload semantics and analytics in the game's navigation facade. Check existing splash, buttons and overlay references before replacing scripts.
+Guard repeated input while a load is active. Show progress as a value from zero to one and account for the source scene disappearing before its final callback. Use activation holds deliberately because they can stall other Unity async scene operations. Re-select a scene asset if its path changes.
 
-## Verify the integration
+## Verify
 
-Exercise splash, redirected routes and reload. Verify the overlay can fade out over the destination.
+Test splash-to-menu and menu-to-game paths, rapid navigation clicks, and overlay cleanup after success or load failure.
 
-## Use cases
-
-Show a loading overlay during level changes. Configure a startup splash to transition automatically.
-
-For complete setup and dependency details, read README.md and package.json from the installed package or its matching Git tag. Check the project manifest and lockfile for the revision actually in use.
+For exact dependencies and supported versions, check the installed package's README and package.json and match them to the project's manifest and lockfile.

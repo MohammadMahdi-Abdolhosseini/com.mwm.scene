@@ -94,3 +94,9 @@ Add `Mwm.Scene.UI.BlackLoadingScreen` to a dedicated root GameObject in the game
 The screen starts transparent, fades to black before loading, and fades out after activation. Both fades use unscaled time and default to 0.35 seconds. Set Fade Duration to zero for an instant cut. The overlay intercepts uGUI raycasts from the start of fade-in through the end of fade-out. Its Canvas sorting order defaults to 9999 and can be adjusted in the Inspector.
 
 For a custom loading screen with artwork or tips, pass the game's own `ISceneLoadingScreen` implementation to the same transition service.
+
+## Adoption guide
+
+Use a shared `SceneTransition` for navigation and initialize chained automatic loaders with it in `Awake`. Keep the overlay alive until the destination fade finishes.
+
+See the [package skill](.agents/skills/mwm-scene/SKILL.md) for implementation, migration, and verification guidance.
